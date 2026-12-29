@@ -115,6 +115,13 @@
 <dialog id="menu">
   <form method="dialog" class="menu-head"><strong>Detektor 5,8 GHz</strong><button>✕</button></form>
   <p id="linkInfo" class="sub"></p>
+  <label class="sub">Sposób połączenia z płytką
+    <select id="transport">
+      <option value="auto">automatycznie (telefon: WebUSB, komputer: Web Serial)</option>
+      <option value="usb">WebUSB</option>
+      <option value="serial">Web Serial</option>
+    </select>
+  </label>
   <div class="tools">
     <button data-cmd="status">status</button>
     <button data-cmd="sweep status">sweep status</button>

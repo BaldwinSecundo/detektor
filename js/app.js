@@ -1,7 +1,7 @@
 // UAV detector app: waterfall, hunting and analog video with one XIAO ESP32-C5
 // on the phone's USB. One radio: the C5 does one thing at a time, so each
 // screen puts it in its own mode (sweep / track / video).
-import { Link, linkSupport } from "./link.js";
+import { Link, linkSupport, explainError, pickTransport, isAndroid } from "./link.js";
 import { DemoLink } from "./demo.js";
 import { parseW, parseR, channelName, encodeFrame } from "./proto.js";
 import { Waterfall } from "./waterfall.js";
@@ -11,6 +11,7 @@ import { Hunt } from "./hunt.js";
 
 const $ = id => document.getElementById(id);
 const demo = new URLSearchParams(location.search).has("demo");
+
 
 // ---- settings -----------------------------------------------------------------------
 const store = {
@@ -32,6 +33,7 @@ const bucket = mhz => String(Math.round(mhz / 5) * 5);
 
 // ---- objects --------------------------------------------------------------------------
 const link = demo ? new DemoLink() : new Link();
+link.pref = store.get("transport", "auto");
 const wf = new Waterfall($("spec"), $("wf"));
 const det = new Detector();
 const video = new Video($("vid"));
@@ -70,7 +72,9 @@ link.addEventListener("state", e => {
     applyMode();
     wakeLock();
   } else if (e.detail.startsWith("error")) {
-    notice("Połączenie z płytką przerwane. Podłącz ją ponownie i naciśnij „Połącz”.");
+    notice(explainError(e.detail.slice(7)) || "Połączenie z płytką przerwane. Podłącz ją ponownie i naciśnij „Połącz”.");
+  } else if (e.detail === "disconnected" && link.wantOpen) {
+    notice("Płytka odłączona. Po ponownym podłączeniu aplikacja połączy się sama (albo naciśnij Połącz).");
   }
 });
 let raw = null;   // {parts, bytes, until}: frames written out as they came, for offline analysis
@@ -92,7 +96,10 @@ $("btnConnect").onclick = async () => {
   const why = demo ? "" : linkSupport();
   if (why) { notice(why); return; }
   try { await link.connect(true); } catch (err) {
-    if (err.name !== "NotFoundError") notice("Nie udało się połączyć: " + err.message);
+    log(`[link] ${err.name}: ${err.message}`);
+    const t = explainError(err);
+    if (t) notice(t);
+    else if (isAndroid()) notice("Nie wybrano płytki. Jeśli lista była pusta: sprawdź kabel USB-C (z transmisją danych) i czy telefon obsługuje OTG, potem odłącz i podłącz płytkę.");
   }
 };
 
@@ -432,10 +439,20 @@ setInterval(() => {
 // ---- menu ----------------------------------------------------------------------------------------
 $("btnMenu").onclick = () => {
   $("linkInfo").textContent = demo ? "Tryb demo (dane symulowane)." :
-    `Połączenie: ${link.kind || "—"}. Błędy CRC: ${link.parser.crcErrors}.` + (linkSupport() ? " " + linkSupport() : "");
+    `Połączenie: ${link.connected ? `${link.kind} (${link.product})` : "brak"}. Wybrany sposób: ${pickTransport(link.pref) || "brak"}` +
+    ` · WebUSB ${"usb" in navigator ? "jest" : "brak"} · Web Serial ${"serial" in navigator ? "jest" : "brak"}` +
+    ` · Android ${isAndroid() ? "tak" : "nie"} · błędy CRC ${link.parser.crcErrors}` +
+    (link.lastError ? ` · ostatni błąd: ${link.lastError}` : "") + (linkSupport() ? " · " + linkSupport() : "");
+  $("transport").value = link.pref || "auto";
   $("log").textContent = logLines.join("\n");
   $("menu").showModal();
   $("log").scrollTop = 1e9;
+};
+$("transport").onchange = async () => {
+  link.pref = $("transport").value;
+  store.set("transport", link.pref);
+  if (link.connected) await link.disconnect();
+  log(`[link] sposób połączenia: ${link.pref} -> ${pickTransport(link.pref) || "brak"}`);
 };
 $("btnRaw").onclick = () => {
   raw = { parts: [], bytes: 0, until: performance.now() + 10000 };
