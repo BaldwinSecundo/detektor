@@ -441,12 +441,25 @@ $("btnMenu").onclick = () => {
   $("linkInfo").textContent = demo ? "Tryb demo (dane symulowane)." :
     `Połączenie: ${link.connected ? `${link.kind} (${link.product})` : "brak"}. Wybrany sposób: ${pickTransport(link.pref) || "brak"}` +
     ` · WebUSB ${"usb" in navigator ? "jest" : "brak"} · Web Serial ${"serial" in navigator ? "jest" : "brak"}` +
-    ` · Android ${isAndroid() ? "tak" : "nie"} · błędy CRC ${link.parser.crcErrors}` +
+    ` · Android ${isAndroid() ? "tak" : "nie"} · ${(/Chrome\/[\d.]+/.exec(navigator.userAgent) || ["przeglądarka ?"])[0]} · błędy CRC ${link.parser.crcErrors}` +
     (link.lastError ? ` · ostatni błąd: ${link.lastError}` : "") + (linkSupport() ? " · " + linkSupport() : "");
   $("transport").value = link.pref || "auto";
   $("log").textContent = logLines.join("\n");
   $("menu").showModal();
   $("log").scrollTop = 1e9;
+};
+// Diagnostics: the chooser without any filter. Empty even here = the phone does not see the board at all (OTG/cable).
+$("btnUsbAll").onclick = async () => {
+  if (!("usb" in navigator)) { log("[usb] ta przeglądarka nie ma WebUSB"); return; }
+  try {
+    const d = await navigator.usb.requestDevice({ filters: [] });
+    const cls = d.configurations?.[0]?.interfaces?.map(i => i.alternates[0].interfaceClass).join(",") ?? "?";
+    log(`[usb] wybrano: ${d.productName || "?"} (${d.manufacturerName || "?"}) VID ${d.vendorId.toString(16).padStart(4, "0")} PID ${d.productId.toString(16).padStart(4, "0")} klasa ${d.deviceClass} interfejsy ${cls}`);
+    if (d.vendorId === 0x303A) log("[usb] to jest płytka ESP — telefon ją widzi. Naciśnij teraz Połącz.");
+  } catch (e) {
+    log(`[usb] ${e.name}: ${e.message} — jeśli lista była pusta, telefon nie widzi żadnego urządzenia USB (OTG wyłączone albo kabel/przejściówka)`);
+  }
+  $("log").textContent = logLines.join("\n"); $("log").scrollTop = 1e9;
 };
 $("transport").onchange = async () => {
   link.pref = $("transport").value;
