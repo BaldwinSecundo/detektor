@@ -110,7 +110,7 @@ export class Waterfall extends EventTarget {
     const y = db => plotH - ((db - bot) / (top - bot)) * plotH;
     const x = j => (j + 0.5) / this.count * W;
     const span = this.stopMhz - this.startMhz;
-    g.font = `${11 * dpr}px system-ui`;
+    g.font = `${12.5 * dpr}px system-ui`;
     // dB grid every 10 dB over the floor
     g.strokeStyle = "#1c2630"; g.fillStyle = "#56636f"; g.lineWidth = 1;
     for (let k = 0; k <= this.rangeDb; k += 10) {
@@ -148,7 +148,7 @@ export class Waterfall extends EventTarget {
       if (r < 0) continue;
       rowEnd[r] = lx + tw + 6 * dpr;
       g.fillStyle = m.cls === "analog" ? "#ff8a70" : "#9fb4ff";
-      g.fillText(m.label, lx, (12 + 14 * r) * dpr);
+      g.fillText(m.label, lx, (13 + 15 * r) * dpr);
     }
     // peak hold, peak, mean
     const line = (arr, color, width) => {

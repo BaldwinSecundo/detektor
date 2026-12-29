@@ -54,14 +54,19 @@ function log(t) {
   while (logLines.length > 400) logLines.shift();
   if ($("menu").open) { $("log").textContent = logLines.join("\n"); $("log").scrollTop = 1e9; }
 }
-function notice(t) { $("notice").textContent = t; $("notice").hidden = !t; }
+let noticeTimer = 0;
+function notice(t, keep = false) {
+  $("notice").textContent = t; $("notice").hidden = !t;
+  clearTimeout(noticeTimer);
+  if (t && !keep && !t.startsWith("AUTO")) noticeTimer = setTimeout(() => { $("notice").hidden = true; }, 8000);
+}
+$("notice").onclick = () => { $("notice").hidden = true; };
 
 // ---- link --------------------------------------------------------------------------------
 function setDot() {
   $("connDot").className = "dot " + (link.connected ? "ok" : "");
-  $("btnConnect").textContent = link.connected ? "Rozłącz" : "Połącz";
-  $("btnConnect").classList.toggle("primary", !link.connected);
-  $("connText").textContent = link.connected ? (demo ? "demo" : "XIAO C5") : "brak płytki";
+  $("connText").textContent = link.connected ? (demo ? "Demo" : "Rozłącz") : "Połącz";
+  $("btnConnect").title = link.connected ? (demo ? "symulator" : "XIAO C5 połączona — naciśnij, aby rozłączyć") : "brak płytki — naciśnij, aby połączyć";
 }
 link.addEventListener("state", e => {
   setDot();
@@ -72,7 +77,7 @@ link.addEventListener("state", e => {
     applyMode();
     wakeLock();
   } else if (e.detail.startsWith("error")) {
-    notice(explainError(e.detail.slice(7)) || "Połączenie z płytką przerwane. Podłącz ją ponownie i naciśnij „Połącz”.");
+    notice(explainError(e.detail.slice(7)) || "Połączenie z płytką przerwane. Podłącz ją ponownie i naciśnij „Połącz”.", true);
   } else if (e.detail === "disconnected" && link.wantOpen) {
     notice("Płytka odłączona. Po ponownym podłączeniu aplikacja połączy się sama (albo naciśnij Połącz).");
   }
@@ -94,12 +99,12 @@ link.addEventListener("frame", e => {
 $("btnConnect").onclick = async () => {
   if (link.connected) { await link.disconnect(); return; }
   const why = demo ? "" : linkSupport();
-  if (why) { notice(why); return; }
+  if (why) { notice(why, true); return; }
   try { await link.connect(true); } catch (err) {
     log(`[link] ${err.name}: ${err.message}`);
     const t = explainError(err);
-    if (t) notice(t);
-    else if (isAndroid()) notice("Nie wybrano płytki. Jeśli lista była pusta: sprawdź kabel USB-C (z transmisją danych) i czy telefon obsługuje OTG, potem odłącz i podłącz płytkę.");
+    if (t) notice(t, true);
+    else if (isAndroid()) notice("Nie wybrano płytki. Jeśli lista była pusta: sprawdź kabel USB-C (z transmisją danych) i czy telefon obsługuje OTG, potem odłącz i podłącz płytkę.", true);
   }
 };
 
@@ -122,12 +127,12 @@ function applyMode() {
 
 function showView(v, sendMode = true) {
   view = v;
-  for (const b of document.querySelectorAll(".tabs button")) b.classList.toggle("on", b.dataset.view === v);
+  for (const b of document.querySelectorAll(".rail-tabs button")) b.classList.toggle("on", b.dataset.view === v);
   for (const s of document.querySelectorAll(".view")) s.classList.toggle("on", s.id === "view-" + v);
   wf.dirty = true; hunt.dirty = true;
   if (sendMode) applyMode();
 }
-for (const b of document.querySelectorAll(".tabs button")) b.onclick = () => { setAuto(false); showView(b.dataset.view); };
+for (const b of document.querySelectorAll(".rail-tabs button")) b.onclick = () => { setAuto(false); showView(b.dataset.view); };
 
 // ---- waterfall ---------------------------------------------------------------------------------
 let wfLines = 0;
@@ -354,6 +359,10 @@ $("btnRec").onclick = () => {
   stopRec = video.record(`fpv-${vidMhz}MHz-${stamp()}`);
   $("btnRec").textContent = "Stop"; $("recDot").hidden = false;
 };
+$("btnFS").onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {});
+};
 $("btnFull").onclick = () => {
   const s = $("screen");
   if (document.fullscreenElement) document.exitFullscreen();
@@ -488,6 +497,6 @@ setDot();
 if (demo) link.connect();
 else {
   const why = linkSupport();
-  if (why) notice(why);
+  if (why) notice(why, true);
   else link.connect(false).catch(() => {});   // a board allowed before connects without a tap
 }

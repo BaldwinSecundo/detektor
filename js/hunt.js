@@ -93,7 +93,7 @@ export class Hunt {
     const polarW = this.heading != null ? Math.min(H, W * 0.35) : 0, pw = W - polarW;
     // plot: excess over the floor, 0..40 dB, last 15 s
     const y = e => H - 6 * dpr - (Math.max(0, Math.min(40, e)) / 40) * (H - 12 * dpr);
-    g.strokeStyle = "#1c2630"; g.fillStyle = "#56636f"; g.font = `${11 * dpr}px system-ui`;
+    g.strokeStyle = "#1c2630"; g.fillStyle = "#56636f"; g.font = `${12.5 * dpr}px system-ui`;
     for (let k = 0; k <= 40; k += 10) {
       const yy = Math.round(y(k)) + 0.5;
       g.beginPath(); g.moveTo(0, yy); g.lineTo(pw, yy); g.stroke();
@@ -128,7 +128,7 @@ export class Hunt {
     const a = (this.heading - 90) * Math.PI / 180;
     g.strokeStyle = "#fff"; g.lineWidth = 2 * dpr;
     g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.stroke();
-    g.fillStyle = "#8b99a6"; g.font = `${11 * dpr}px system-ui`; g.textAlign = "center";
+    g.fillStyle = "#8b99a6"; g.font = `${13 * dpr}px system-ui`; g.textAlign = "center";
     g.fillText("N", cx, cy - r - 4 * dpr);
     g.textAlign = "left";
   }

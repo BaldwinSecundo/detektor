@@ -11,91 +11,93 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<header class="bar">
-  <button id="btnConnect" class="primary">Połącz</button>
-  <span id="connDot" class="dot" title="stan połączenia"></span>
-  <span id="connText" class="stat grow"></span>
-  <nav class="tabs" role="tablist">
-    <button data-view="wf" class="on" role="tab">Waterfall</button>
-    <button data-view="hunt" role="tab">Polowanie</button>
-    <button data-view="video" role="tab">Wideo</button>
-  </nav>
-  <button id="btnAuto" class="toggle" title="Sam szuka sygnału analogowego i pokazuje obraz">AUTO</button>
-  <button id="btnMenu" aria-label="Menu">☰</button>
-</header>
-
-<div id="notice" class="notice" hidden></div>
+<nav class="rail" aria-label="Nawigacja">
+  <button id="btnConnect" class="rail-btn conn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v14M8 6l4-4 4 4M7 11v3l5 3 5-3v-3" /></svg><span id="connDot" class="dot"></span><span id="connText">Połącz</span></button>
+  <div class="rail-tabs" role="tablist">
+    <button data-view="wf" class="rail-btn on" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l4-6 4 3 4-8 6 9"/><path d="M3 21h18"/></svg><span>Waterfall</span></button>
+    <button data-view="hunt" class="rail-btn" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><span>Polowanie</span></button>
+    <button data-view="video" class="rail-btn" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/></svg><span>Wideo</span></button>
+  </div>
+  <button id="btnAuto" class="rail-btn toggle" title="Sam szuka sygnału analogowego i pokazuje obraz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span>AUTO</span></button>
+  <span class="rail-grow"></span>
+  <button id="btnFS" class="rail-btn" title="Pełny ekran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Ekran</span></button>
+  <button id="btnMenu" class="rail-btn" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button>
+</nav>
 
 <main>
   <!-- WATERFALL -->
   <section id="view-wf" class="view on">
-    <div class="tools">
+    <div class="stage">
+      <canvas id="spec" class="spec"></canvas>
+      <canvas id="wf" class="wf"></canvas>
+      <div id="cursorBar" class="cursorbar" hidden>
+        <span id="curInfo"></span>
+        <button id="btnCurVideo" class="primary">Wideo</button>
+        <button id="btnCurHunt">Polowanie</button>
+        <button id="btnCurZoom">Zoom</button>
+      </div>
+    </div>
+    <aside class="panel">
       <select id="range" aria-label="Zakres">
-        <option value="fpv">5600–5950 MHz (FPV)</option>
-        <option value="full">5100–5950 MHz (całość)</option>
-        <option value="low">5300–5700 MHz (Lowband)</option>
-        <option value="zoom">Zoom ±20 MHz wokół kursora</option>
+        <option value="fpv">5600–5950 (FPV)</option>
+        <option value="full">5100–5950 (całość)</option>
+        <option value="low">5300–5700 (Lowband)</option>
+        <option value="zoom">Zoom ±20 MHz</option>
       </select>
       <div class="stepper" aria-label="Wzmocnienie">
         <span>Gain</span><button data-gain="-5">−</button><output id="gainOut">40</output><button data-gain="5">+</button>
       </div>
-      <label class="chk"><input type="checkbox" id="usePeak">szczyty</label>
-      <button id="btnClearPeak">Wyczyść</button>
-      <span id="wfStat" class="stat"></span>
-    </div>
-    <canvas id="spec" class="spec"></canvas>
-    <canvas id="wf" class="wf"></canvas>
-    <div id="cursorBar" class="cursorbar" hidden>
-      <span id="curInfo"></span>
-      <button id="btnCurVideo" class="primary">Wideo</button>
-      <button id="btnCurHunt">Polowanie</button>
-      <button id="btnCurZoom">Zoom</button>
-    </div>
-    <div id="cands" class="cands"></div>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="usePeak">szczyty</label>
+        <button id="btnClearPeak">Wyczyść</button>
+      </div>
+      <div id="wfStat" class="stat"></div>
+      <div class="panel-h">Sygnały</div>
+      <div id="cands" class="cands"></div>
+    </aside>
   </section>
 
   <!-- HUNT -->
   <section id="view-hunt" class="view">
-    <div class="hunt-top">
-      <div class="hunt-freq">
-        <button data-hf="-5">−5</button><button data-hf="-1">−1</button>
+    <div class="stage">
+      <canvas id="huntPlot" class="huntplot"></canvas>
+      <div class="hunt-over">
         <output id="huntFreq">— MHz</output>
-        <button data-hf="1">+1</button><button data-hf="5">+5</button>
+        <div id="huntDb" class="big">—</div>
+        <div id="huntSub" class="sub">dB nad szumem</div>
+        <div id="huntBest" class="sub"></div>
       </div>
-      <div id="huntDb" class="big">—</div>
-      <div id="huntSub" class="sub">dB nad szumem</div>
     </div>
-    <canvas id="huntPlot" class="huntplot"></canvas>
-    <div class="tools">
+    <aside class="panel">
+      <div class="grid4"><button data-hf="-5">−5</button><button data-hf="-1">−1</button><button data-hf="1">+1</button><button data-hf="5">+5</button></div>
       <div class="stepper"><span>Gain</span><button data-gain="-5">−</button><output class="gainOut">40</output><button data-gain="5">+</button></div>
       <button id="btnTone">Dźwięk: wył.</button>
       <button id="btnCompass">Kompas</button>
-      <button id="btnHuntReset">Reset</button>
+      <button id="btnHuntReset">Reset szczytu</button>
       <button id="btnHuntVideo" class="primary">Wideo</button>
-    </div>
-    <p id="huntBest" class="sub"></p>
+    </aside>
   </section>
 
   <!-- VIDEO -->
   <section id="view-video" class="view">
-    <div id="screen" class="screen">
+    <div id="screen" class="stage screen">
       <canvas id="vid" width="128" height="576"></canvas>
       <div id="vidOverlay" class="overlay">Wybierz sygnał na waterfallu i naciśnij „Wideo”.</div>
-      <div id="vidHud" class="hud"></div>
       <div id="recDot" class="recdot" hidden>● REC</div>
     </div>
-    <div class="tools">
-      <div class="stepper"><span>MHz</span><button data-vf="-1">−1</button><output id="vidFreq">—</output><button data-vf="1">+1</button></div>
+    <aside class="panel">
+      <div class="stepper"><span>MHz</span><button data-vf="-1">−</button><output id="vidFreq">—</output><button data-vf="1">+</button></div>
       <div class="stepper"><span>Gain</span><button data-vg="-3">−</button><output id="vidGain">30</output><button data-vg="3">+</button></div>
       <label class="chk"><input type="checkbox" id="vidAutoGain" checked>auto gain</label>
-      <button id="btnRec">Nagraj</button>
-      <button id="btnSnap">Zdjęcie</button>
-      <button id="btnFull">Pełny ekran</button>
-      <button id="btnBack">Waterfall</button>
-    </div>
-    <details class="more">
-      <summary>Ustawienia obrazu</summary>
-      <div class="tools">
+      <div class="grid2">
+        <button id="btnRec">Nagraj</button>
+        <button id="btnSnap">Zdjęcie</button>
+        <button id="btnFull">Pełny ekran</button>
+        <button id="btnBack">Waterfall</button>
+      </div>
+      <pre id="vidHud" class="hud"></pre>
+      <details class="more">
+        <summary>Ustawienia obrazu</summary>
         <label>Piksele w linii <select id="vidPx"><option>96</option><option>112</option><option selected>128</option><option>160</option><option>192</option></select></label>
         <label>Linie <select id="vidFields">
           <option value="2" selected>co druga z 1. półobrazu (najstabilniej)</option>
@@ -104,13 +106,15 @@
         </select></label>
         <label class="chk"><input type="checkbox" id="vidColor">kolor (próbnie)</label>
         <label>Nasycenie <input type="range" id="vidSat" min="0" max="2" step="0.1" value="1"></label>
-        <label>Odcień <input type="range" id="vidHue" min="-180" max="180" step="5" value="0"><output id="vidHueOut">0°</output></label>
+        <label>Odcień <input type="range" id="vidHue" min="-180" max="180" step="5" value="0"> <output id="vidHueOut">0°</output></label>
         <label class="chk"><input type="checkbox" id="vidBal" checked>auto balans</label>
-      </div>
-      <p class="sub">Na czas wideo waterfall stoi: płytka ma jedno radio. Gdy „pominięte” w rogu obrazu przekracza kilka %, zmniejsz liczbę pikseli albo wyłącz kolor.</p>
-    </details>
+        <p class="sub">Na czas wideo waterfall stoi: płytka ma jedno radio. Gdy „pominięte” przekracza kilka %, zmniejsz liczbę pikseli albo wyłącz kolor.</p>
+      </details>
+    </aside>
   </section>
 </main>
+
+<div id="notice" class="notice" hidden></div>
 
 <dialog id="menu">
   <form method="dialog" class="menu-head"><strong>Detektor 5,8 GHz</strong><button>✕</button></form>
